@@ -1,0 +1,10 @@
+# mysql 环境连接本机 MySQL，数据在应用重启后保留。
+spring:
+  datasource:
+    # JDBC 连接地址依次指定本机 IP、MySQL 端口和数据库名。
+    # 首次运行前需在 MySQL 中创建 mp_demo 数据库。
+    url: jdbc:mysql://127.0.0.1:3306/mp_demo
+    # 从环境变量 DB_USER 读取 MySQL 用户名。
+    username: ${DB_USER}
+    # 从环境变量 DB_PASSWORD 读取密码，避免将明文密码提交到 Git。
+    password: ${DB_PASSWORD}

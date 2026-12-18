@@ -1,0 +1,10 @@
+# local 环境使用 H2 内存数据库，应用退出后数据清空。
+spring:
+  datasource:
+    # mem:demo 指定名为 demo 的内存库，MODE=MySQL 启用 MySQL 兼容模式。
+    # DB_CLOSE_DELAY=-1 让最后一个连接关闭后，内存库仍保留到 JVM 退出。
+    url: jdbc:h2:mem:demo;MODE=MySQL;DB_CLOSE_DELAY=-1
+    # 连接 H2 使用的用户名，与本机 MySQL 账号无关。
+    username: sa
+    # H2 登录密码，仅供本地测试使用。
+    password: ""

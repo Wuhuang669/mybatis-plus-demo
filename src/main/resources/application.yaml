@@ -1,0 +1,23 @@
+# 内嵌 Web 服务器的监听设置。
+server:
+  # 仅允许本机访问，局域网中的其他设备无法直接连接。
+  address: 127.0.0.1
+  # HTTP 端口，学生列表地址为 http://127.0.0.1:8080/api/students。
+  port: 8080
+
+spring:
+  profiles:
+    # 没有显式指定运行环境时加载 application-mysql.yaml。
+    # 启动参数 --spring.profiles.active=local 可切换到 H2 内存库。
+    default: mysql
+  sql:
+    init:
+      # 两个环境每次启动都执行 schema.sql。脚本只在表不存在时建表，数据库需事先创建。
+      # 改为 never 可关闭 SQL 脚本初始化。
+      mode: always
+
+logging:
+  level:
+    # 为 demo.mapper 包开启 DEBUG 日志，打印 SQL、参数和查询行数。
+    # 改为 INFO 可隐藏这些调试信息，避免在日志中暴露业务数据。
+    demo.mapper: DEBUG

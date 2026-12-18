@@ -1,46 +1,42 @@
-# MyBatis-Plus 本地 CRUD
+# 学生管理 REST API
 
-用 JDK 17 在 IDEA 打开本目录的 pom.xml，加载 Maven 依赖，运行 demo.CrudDemo.main。工作目录选项目根目录。默认自动创建 H2 内存数据库 和 demo_student 表，无需启动数据库服务。
-
-也可在安装了 Maven 的终端执行
+默认连接本机 MySQL。先按下方说明建库并配置账号密码，再用 JDK 17 在 IDEA 加载 pom.xml，运行 demo.DemoApplication.main。也可在已设置 DB_USER 和 DB_PASSWORD 的终端中执行以下命令。
 
 ```powershell
-mvn compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java "-Dexec.mainClass=demo.CrudDemo"
+mvn clean package
+java -jar target/mybatis-plus-demo-1.0-SNAPSHOT.jar
 ```
 
-先看 Student.java 的表名和自增主键，再看 StudentMapper.java 继承的 BaseMapper，最后在 CrudDemo.java 的 insert 处打断点，逐步执行。
+浏览器打开 http://127.0.0.1:8080/api/students 。首次启动默认返回空数组。
 
-| Java 调用 | 观察结果 |
-| --- | --- |
-| insert(student) | 插入小明，自动回填 id |
-| selectById(student.id) | 查到小明 |
-| updateById(found) | 改名后重新查到小红 |
-| deleteById(student.id) | 再查返回 null |
+## 三层调用
 
-控制台打印 SQL 和参数。看到 CRUD OK 表示检查通过并提交。本轮记录已删除，默认 H2 内存库随连接关闭释放。SLF4J 没有日志实现时会提示警告，SQL 使用 StdOutImpl 输出。
+1. StudentController 接收 JSON，校验姓名非空白且最多 64 个字符，返回 HTTP 状态码。
+2. StudentService 处理姓名首尾空格、记录存在性和事务。
+3. StudentMapper 继承 MyBatis-Plus 的 BaseMapper，按 Student 上的表名操作 demo_student。控制台可查看 SQL 和参数。
 
-## 可选的本机 MySQL
+## 切换数据库
 
-在本机 127.0.0.1 端口 3306 的 MySQL 中执行一次
+配置在 src/main/resources。未指定 active 时加载 application-mysql.yaml，连接 127.0.0.1:3306/mp_demo。启动时执行 schema.sql，仅在表不存在时建表。
 
-```sql
-CREATE DATABASE IF NOT EXISTS mp_demo CHARACTER SET utf8mb4;
-```
+要持久化数据，先在本机 MySQL 执行 `CREATE DATABASE IF NOT EXISTS mp_demo CHARACTER SET utf8mb4;`，再检查 application-mysql.yaml 中的地址和库名。账号需有建表和增删改查权限。
 
-在 IDEA 的 Run → Edit Configurations 中选择 CrudDemo，把 Program arguments 设为 mysql，在 Environment variables 中分别设置 DB_USER 和 DB_PASSWORD。账号需要该库的建表和增删改查权限。不要提交账号密码。清空程序参数即可切回 H2。
+在 IDEA 的 DemoApplication 运行配置里填写以下内容。
 
-## 发布到 GitHub
+- 默认无需填写 Program arguments。若之前指定了 local，请清除该设置。仅在临时测试 H2 内存库时使用 `--spring.profiles.active=local`，H2 数据重启清空。
+- Environment variables 分别设置 DB_USER 和 DB_PASSWORD，勿提交密码
 
-在 GitHub 新建空仓库 mybatis-plus-demo，跳过 README、许可证和 .gitignore 的初始化。在本目录运行以下命令，将 YOUR_NAME 替换为你的 GitHub 用户名。
+## PowerShell 验证
 
 ```powershell
-git init -b main
-git add .gitignore README.md pom.xml src
-git status --short
-git commit -m "Add local MyBatis-Plus CRUD demo"
-git remote add origin https://github.com/YOUR_NAME/mybatis-plus-demo.git
-git push -u origin main
+$url = 'http://127.0.0.1:8080/api/students'
+$type = 'application/json; charset=utf-8'
+$student = Invoke-RestMethod $url -Method Post -ContentType $type -Body '{"name":"小明"}'
+$id = $student.id
+Invoke-RestMethod $url
+Invoke-RestMethod "$url/$id"
+Invoke-RestMethod "$url/$id" -Method Put -ContentType $type -Body '{"name":"小红"}'
+Invoke-RestMethod "$url/$id" -Method Delete
 ```
 
-首次推送按 Git 的提示登录 GitHub。提交前确认没有 data、target 或本机凭据。
-
+新增成功返回 201，列表、详情和修改返回 200，删除成功返回 204。姓名无效返回 400，访问不存在的学生返回 404。示例无登录鉴权，仅监听本机。

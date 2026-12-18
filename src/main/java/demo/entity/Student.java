@@ -1,4 +1,4 @@
-package demo;
+package demo.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 
